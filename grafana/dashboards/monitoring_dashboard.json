@@ -1,0 +1,112 @@
+{
+  "uid": "monitoring-dashboard",
+  "title": "Monitoring des conteneurs",
+  "tags": ["monitoring", "prometheus", "cadvisor", "containers"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Panel A - CPU par conteneur (Time Series)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(container_cpu_usage_seconds_total{container_name!=\"\"}[5m])) by (container_name, id) * 100",
+          "legendFormat": "{{container_name}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        }
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0}
+    },
+    {
+      "type": "bargauge",
+      "title": "Panel B - Mémoire utilisée par conteneur",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "expr": "sum(container_memory_usage_bytes{container_name!=\"\"}) by (container_name, id) / 1024 / 1024",
+          "legendFormat": "{{container_name}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+            "unit": "MB",
+          "decimals": 2
+        }
+      },
+        "options": {
+          "displayMode": "basic",
+          "orientation": "horizontal",
+          "reduceOptions": {
+            "values": true,
+            "calcs": ["lastNotNull"]
+          }
+        },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Panel C - Réseau entrant/sortant par conteneur (Time Series)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(container_network_receive_bytes_total{container_name!=\"\"}[5m])) by (container_name, id)",
+          "legendFormat": "Entrant - {{container_name}} ({{id}})",
+          "refId": "C1"
+        },
+        {
+          "expr": "sum(rate(container_network_transmit_bytes_total{container_name!=\"\"}[5m])) by (container_name, id)",
+          "legendFormat": "Sortant - {{container_name}} ({{id}})",
+          "refId": "C2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 2
+        }
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16}
+    },
+    {
+      "type": "stat",
+      "title": "Panel D - Statut des conteneurs (Nombre de conteneurs actuellement en cours d'exécution.)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "expr": "count(container_last_seen{container_name!=\"\"})",
+          "legendFormat": "{{container_name}}",
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 24}
+    }
+  ]
+}

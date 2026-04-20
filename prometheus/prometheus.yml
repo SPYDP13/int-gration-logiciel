@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'cadvisor'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['cadvisor:8080']
+    metric_relabel_configs:
+      # 1. Essayer d'extraire le nom depuis le label 'name'
+      - source_labels: [name]
+        regex: '^/(.+)'
+        target_label: container_name
+      # 2. Si container_name est toujours vide, extraire depuis 'id'
+      - source_labels: [id]
+        regex: '.*/docker/(.{12}).*'
+        target_label: container_name
+        replacement: 'container-$1'
+      # 3. Sécurité pour Grafana : ne jamais laisser container_name vide
+      - source_labels: [container_name]
+        regex: '^$'
+        replacement: 'system-process'
+        target_label: container_name
+
+  - job_name: 'glpi'
+    static_configs:
+      - targets: ['glpi:80']

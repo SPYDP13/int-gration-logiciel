@@ -1,0 +1,218 @@
+{
+    "uid": "glpi-dashboard",
+    "title": "GLPI - Vue d'ensemble",
+    "tags": [
+        "GLPI",
+        "stat",
+        "tickets",
+        "equipements"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+        {
+            "type": "table",
+            "title": "Panel 1 - Vue d'ensemble GLPI : Compteurs",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "table",
+                    "rawSql": "SELECT (SELECT COUNT(*) FROM glpi_tickets WHERE status IN (1,2,3,4)) AS total_ouverts, (SELECT COUNT(*) FROM glpi_tickets WHERE DATE(date) = CURRENT_DATE) AS total_aujourdhui, (SELECT COUNT(*) FROM glpi_computers) + (SELECT COUNT(*) FROM glpi_peripherals) AS total_equipements;",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none"
+                }
+            },
+            "gridPos": {
+                "h": 6,
+                "w": 24,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "type": "piechart",
+            "title": "Panel 2 - Répartition des tickets par statut",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "table",
+                    "rawSql": "SELECT CASE status WHEN 1 THEN 'Nouveau' WHEN 2 THEN 'En cours (attribué)' WHEN 3 THEN 'En cours (planifié)' WHEN 4 THEN 'En attente' WHEN 5 THEN 'Résolu' WHEN 6 THEN 'Clos' WHEN 10 THEN 'Validation' END AS statut, COUNT(*) AS nombre FROM glpi_tickets GROUP BY status ORDER BY status;",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none"
+                }
+            },
+            "options": {
+                "reduceOptions": {
+                    "values": true,
+                    "calcs": [],
+                    "fields": ""
+                },
+                "pieType": "pie",
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "right"
+                },
+                "displayLabels": [
+                    "label",
+                    "value",
+                    "percent"
+                ]
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 6
+            }
+        },
+        {
+            "type": "timeseries",
+            "title": "Panel 3 - Évolution des tickets dans le temps",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "time_series",
+                    "rawSql": "SELECT $__timeGroupAlias(date,$__interval), COUNT(*) AS tickets_crees FROM glpi_tickets WHERE $__timeFilter(date) GROUP BY 1 ORDER BY 1;",
+                    "refId": "C"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "custom": {
+                        "drawStyle": "line",
+                        "showPoints": "always",
+                        "pointSize": 5,
+                        "spanNulls": false
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom"
+                }
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 14
+            }
+        },
+        {
+            "type": "barchart",
+            "title": "Panel 4 - Top 5 des catégories de tickets (Bar Chart)",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "table",
+                    "rawSql": "SELECT c.name AS categorie, COUNT(t.id) AS nombre_tickets FROM glpi_tickets t JOIN glpi_itilcategories c ON t.itilcategories_id = c.id GROUP BY c.name ORDER BY nombre_tickets DESC LIMIT 5;",
+                    "refId": "D"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none"
+                }
+            },
+            "options": {
+                "orientation": "horizontal",
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "right"
+                }
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 22
+            }
+        },
+        {
+            "type": "table",
+            "title": "Panel 5 - Tableau des 20 tickets récents",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "table",
+                    "rawSql": "SELECT t.id, t.name AS titre, CASE t.status WHEN 1 THEN 'Nouveau' WHEN 2 THEN 'En cours (attribué)' WHEN 3 THEN 'En cours (planifié)' WHEN 4 THEN 'En attente' WHEN 5 THEN 'Résolu' WHEN 6 THEN 'Clos' WHEN 10 THEN 'Validation' END AS statut, t.date AS date_creation, CASE t.priority WHEN 1 THEN 'Très basse' WHEN 2 THEN 'Basse' WHEN 3 THEN 'Moyenne' WHEN 4 THEN 'Haute' WHEN 5 THEN 'Très haute' WHEN 6 THEN 'Majeure' END AS priorite FROM glpi_tickets t ORDER BY t.date DESC LIMIT 20;",
+                    "refId": "E"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none"
+                }
+            },
+            "gridPos": {
+                "h": 10,
+                "w": 24,
+                "x": 0,
+                "y": 30
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Panel 6 - Taux de résolution des tickets",
+            "datasource": {
+                "type": "mysql",
+                "uid": "GLPI-MariaDB"
+            },
+            "targets": [
+                {
+                    "format": "table",
+                    "rawSql": "SELECT ROUND((SUM(CASE WHEN status IN (5,6) THEN 1 ELSE 0 END) / COUNT(*)) * 100, 2) AS taux_resolution FROM glpi_tickets;",
+                    "refId": "F"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "decimals": 2
+                }
+            },
+            "options": {
+                "reduceOptions": {
+                    "values": false,
+                    "calcs": [
+                        "mean"
+                    ],
+                    "fields": ""
+                }
+            },
+            "gridPos": {
+                "h": 6,
+                "w": 8,
+                "x": 0,
+                "y": 40
+            }
+        }
+    ]
+}
